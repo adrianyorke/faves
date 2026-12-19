@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Faves — your favourite bookmarks</title>
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --card: #ffffff;
+      --text: #1a1d23;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --accent: #4f46e5;
+      --accent-soft: #eef2ff;
+      --danger: #dc2626;
+      --radius: 14px;
+      --shadow: 0 1px 2px rgba(16, 24, 40, 0.06), 0 1px 3px rgba(16, 24, 40, 0.1);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .container { max-width: 760px; margin: 0 auto; padding: 0 20px 64px; }
+    header { padding: 44px 0 8px; }
+    h1 { font-size: 2.25rem; margin: 0 0 4px; letter-spacing: -0.02em; }
+    .subtitle { color: var(--muted); margin: 0 0 22px; font-size: 1rem; }
+    .toolbar { display: flex; gap: 12px; margin-bottom: 16px; }
+    #search {
+      flex: 1; padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px;
+      font-size: 15px; background: #fff; color: var(--text);
+    }
+    #search:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: var(--accent); }
+    .btn {
+      padding: 12px 18px; border-radius: 10px; border: 1px solid var(--border);
+      background: #fff; color: var(--text); font-size: 15px; font-weight: 600;
+      cursor: pointer; font-family: inherit;
+    }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+    .chip {
+      padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border);
+      background: #fff; color: var(--muted); font-size: 13px; cursor: pointer; font-family: inherit;
+    }
+    .chip.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+    ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+    .bookmark {
+      background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 16px; box-shadow: var(--shadow);
+    }
+    .bookmark-top { display: flex; align-items: center; gap: 12px; }
+    .favicon {
+      width: 40px; height: 40px; border-radius: 10px; flex: none;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; color: var(--accent); overflow: hidden; background: var(--accent-soft);
+    }
+    .favicon img { width: 100%; height: 100%; object-fit: contain; }
+    .main { min-width: 0; }
+    .title { font-size: 17px; font-weight: 600; color: var(--text); text-decoration: none; word-break: break-word; }
+    .title:hover { color: var(--accent); }
+    .domain { color: var(--muted); font-size: 13px; margin-top: 2px; word-break: break-all; }
+    .category {
+      display: inline-block; margin-top: 8px; font-size: 12px; padding: 3px 10px;
+      border-radius: 999px; background: #f3f4f6; color: #4b5563; font-weight: 600;
+    }
+    .notes { margin-top: 10px; color: var(--muted); font-size: 14px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
+    .date { margin-top: 10px; font-size: 12px; color: #9ca3af; }
+    .delete {
+      margin-left: auto; border: none; background: transparent; color: var(--muted);
+      cursor: pointer; font-size: 16px; padding: 6px; border-radius: 8px; line-height: 1;
+      font-family: inherit;
+    }
+    .delete:hover { color: var(--danger); background: #fef2f2; }
+    .empty {
+      text-align: center; color: var(--muted); padding: 60px 20px;
+      background: var(--card); border: 1px dashed var(--border); border-radius: var(--radius);
+    }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45);
+      display: none; align-items: center; justify-content: center; padding: 20px; z-index: 10;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #fff; border-radius: 14px; padding: 24px; width: 100%; max-width: 480px;
+      max-height: 90vh; overflow-y: auto;
+    }
+    .modal h2 { margin: 0 0 8px; font-size: 20px; }
+    .modal form { margin-top: 8px; }
+    .modal label { display: block; font-size: 13px; font-weight: 600; margin: 12px 0 6px; }
+    .modal input, .modal textarea {
+      width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px;
+      font-size: 14px; font-family: inherit; color: var(--text);
+    }
+    .modal textarea { resize: vertical; min-height: 70px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Faves</h1>
+      <p class="subtitle">All your favourite bookmarks in one place.</p>
+      <div class="toolbar">
+        <input id="search" type="search" placeholder="Search bookmarks…" autocomplete="off" />
+        <button id="add-btn" class="btn primary">+ Add bookmark</button>
+      </div>
+      <div id="chips" class="chips"></div>
+    </header>
+    <main>
+      <ul id="list"></ul>
+      <div id="empty" class="empty" hidden>No favourites yet — hit “+ Add bookmark” to save your first one!</div>
+    </main>
+  </div>
+
+  <div id="modal" class="modal-backdrop">
+    <div class="modal" role="dialog" aria-modal="true">
+      <h2>Add bookmark</h2>
+      <form id="add-form">
+        <label for="f-title">Title *</label>
+        <input id="f-title" required placeholder="My favourite article" />
+
+        <label for="f-url">URL *</label>
+        <input id="f-url" type="url" required placeholder="example.com" />
+
+        <label for="f-category">Category</label>
+        <input id="f-category" placeholder="e.g. Development, News, Design…" />
+
+        <label for="f-notes">Notes</label>
+        <textarea id="f-notes" placeholder="Why it's a favourite…"></textarea>
+
+        <div class="modal-actions">
+          <button type="button" class="btn" id="cancel-btn">Cancel</button>
+          <button type="submit" class="btn primary" id="save-btn">Save bookmark</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const state = { bookmarks: [], query: "", category: "All" };
+
+    const $ = (id) => document.getElementById(id);
+
+    const escapeHtml = (value) =>
+      String(value ?? "").replace(/[&<>"']/g, (ch) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+      }[ch])).replace(/\n/g, "<br>");
+
+    const domainOf = (url) => {
+      try { return new URL(url).hostname.replace(/^www\./, ""); }
+      catch { return url; }
+    };
+
+    const formatDate = (iso) => {
+      const d = new Date(iso);
+      return isNaN(d.getTime()) ? "" : d.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+    };
+
+    const buildFavicon = (domain) => {
+      const fav = document.createElement("div");
+      fav.className = "favicon";
+      const colors = ["#eef2ff", "#fdf2f8", "#ecfdf5", "#fff7ed", "#eff6ff", "#f5f3ff"];
+      const idx = [...String(domain)].reduce((acc, ch) => acc + ch.charCodeAt(0), 0) % colors.length;
+      fav.style.background = colors[idx];
+      fav.textContent = String(domain).charAt(0).toUpperCase() || "?";
+      const img = document.createElement("img");
+      img.src = "https://www.google.com/s2/favicons?domain=" + encodeURIComponent(domain) + "&sz=64";
+      img.alt = "";
+      fav.appendChild(img);
+      img.addEventListener("error", () => { fav.replaceChildren(fav.textContent); });
+      return fav;
+    };
+
+    const makeDeleteButton = (id) => {
+      const btn = document.createElement("button");
+      btn.className = "delete";
+      btn.type = "button";
+      btn.title = "Remove bookmark";
+      btn.innerHTML = "&#10005;";
+      btn.addEventListener("click", async () => {
+        await fetch("/api/bookmarks/" + encodeURIComponent(id), { method: "DELETE" });
+        await loadBookmarks();
+      });
+      return btn;
+    };
+
+    const buildCard = (b) => {
+      const li = document.createElement("li");
+      li.className = "bookmark";
+
+      const top = document.createElement("div");
+      top.className = "bookmark-top";
+      top.appendChild(buildFavicon(domainOf(b.url)));
+
+      const main = document.createElement("div");
+      main.className = "main";
+
+      const title = document.createElement("a");
+      title.className = "title";
+      title.href = b.url;
+      title.target = "_blank";
+      title.rel = "noopener noreferrer";
+      title.textContent = b.title;
+
+      const domain = document.createElement("div");
+      domain.className = "domain";
+      domain.textContent = domainOf(b.url);
+
+      const category = document.createElement("span");
+      category.className = "category";
+      category.textContent = b.category;
+
+      main.appendChild(title);
+      main.appendChild(domain);
+      main.appendChild(category);
+
+      top.appendChild(main);
+      top.appendChild(makeDeleteButton(b.id));
+      li.appendChild(top);
+
+      if (b.notes) {
+        const notes = document.createElement("div");
+        notes.className = "notes";
+        notes.textContent = b.notes;
+        li.appendChild(notes);
+      }
+
+      const date = document.createElement("div");
+      date.className = "date";
+      date.textContent = formatDate(b.created_at);
+      li.appendChild(date);
+
+      return li;
+    };
+
+    const render = () => {
+      const query = state.query.trim().toLowerCase();
+      const filtered = state.bookmarks.filter((b) => {
+        if (state.category !== "All" && b.category !== state.category) return false;
+        if (!query) return true;
+        const haystack = [b.title, b.url, domainOf(b.url), b.category, b.notes].join(" ").toLowerCase();
+        return haystack.includes(query);
+      });
+      filtered.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+
+      const list = $("list");
+      list.replaceChildren(...filtered.map(buildCard));
+
+      $("empty").hidden = filtered.length > 0;
+
+      const categories = ["All"];
+      for (const b of state.bookmarks) {
+        if (b.category && !categories.includes(b.category)) categories.push(b.category);
+      }
+      categories.sort((a, b) => (a === "All" ? -1 : b.localeCompare(a)));
+
+      const chips = $("chips");
+      chips.replaceChildren(...categories.map((c) => {
+        const chip = document.createElement("button");
+        chip.className = "chip" + (c === state.category ? " active" : "");
+        chip.type = "button";
+        chip.textContent = c;
+        chip.addEventListener("click", () => {
+          state.category = c;
+          render();
+        });
+        return chip;
+      }));
+    };
+
+    const loadBookmarks = async () => {
+      const res = await fetch("/api/bookmarks");
+      const data = await res.json();
+      state.bookmarks = data.bookmarks || [];
+      render();
+    };
+
+    (async () => {
+      await loadBookmarks();
+      document.querySelector("#search").addEventListener("input", (e) => {
+        state.query = e.target.value;
+        render();
+      });
+    })();
+
+    const modal = $("modal");
+    const openModal = () => modal.classList.add("open");
+    const closeModal = () => modal.classList.remove("open");
+
+    $("add-btn").addEventListener("click", openModal);
+    $("cancel-btn").addEventListener("click", closeModal);
+    modal.addEventListener("click", (e) => { if (e.target === modal) closeModal(); });
+
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeModal(); });
+
+    $("add-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        title: $("f-title").value.trim(),
+        url: $("f-url").value.trim(),
+        category: $("f-category").value.trim(),
+        notes: $("f-notes").value.trim(),
+      };
+      const res = await fetch("/api/bookmarks", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (res.ok) {
+        closeModal();
+        $("add-form").reset();
+        await loadBookmarks();
+      } else {
+        const data = await res.json().catch(() => ({}));
+        alert(data.error || "Could not save the bookmark.");
+      }
+    });
+  </script>
+</body>
+</html>
