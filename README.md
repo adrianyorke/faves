@@ -20,12 +20,51 @@ Then open <http://127.0.0.1:5000>.
 
 ## Docker
 
+Build and run the app in a container:
+
 ```bash
 docker build -t faves .
 docker run -p 5000:5000 faves
 ```
 
 Then open <http://localhost:5000> (or `http://192.168.10.99:5000` on your Docker host).
+
+**Important:** `.env` is excluded from the Docker build (`.dockerignore`), so the container won't pick up your PostgreSQL credentials automatically. Pass them at runtime:
+
+```bash
+docker run -p 5000:5000 \
+  -e PG_HOST=192.168.10.99 \
+  -e PG_PORT=5432 \
+  -e PG_DATABASE=faves \
+  -e PG_USER=faves_user \
+  -e PG_PASS=change_me \
+  -e PG_SCHEMA=faves \
+  faves
+```
+
+Or pass the env file directly with Docker's `--env-file` flag (recommended):
+
+```bash
+docker run -p 5000:5000 --env-file /d/projects/faves/.env faves
+```
+
+The app will then connect to PostgreSQL on the Docker host at `192.168.10.99:5432`.
+
+## Docker Compose (recommended)
+
+```bash
+docker compose up -d
+```
+
+Then open <http://localhost:5000> (or `http://192.168.10.99:5000` on your Docker host).
+
+To stop:
+
+```bash
+docker compose down
+```
+
+Since Docker is running on the same host as this project, the simplest way to run on the Docker server is to build and run locally — no GitHub push/pull required. If you prefer the Git-based flow (push to GitHub, then clone/build on the Docker host), that works too, but `.env` is gitignored, so you'd still need to pass the credentials via `-e` flags or mount the file.
 
 ## How it works
 
