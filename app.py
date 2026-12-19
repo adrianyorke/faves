@@ -22,14 +22,21 @@ load_dotenv()
 
 app = Flask(__name__)
 
-DATABASE_URL = os.environ.get(
-    "DATABASE_URL",
-    "postgresql+psycopg2://postgres:postgres@localhost:5432/faves",
+PG_HOST = os.environ.get("PG_HOST", "localhost")
+PG_PORT = os.environ.get("PG_PORT", "5432")
+PG_SCHEMA = os.environ.get("PG_SCHEMA", "public")
+PG_DATABASE = os.environ.get("PG_DATABASE", "faves")
+PG_USER = os.environ.get("PG_USER", "postgres")
+PG_PASS = os.environ.get("PG_PASS", "postgres")
+
+DATABASE_URL = os.environ.get("DATABASE_URL") or (
+    f"postgresql+psycopg2://{PG_USER}:{PG_PASS}@{PG_HOST}:{PG_PORT}/{PG_DATABASE}"
 )
 
 engine = create_engine(
     DATABASE_URL,
     pool_pre_ping=True,
+    connect_args={"options": f"-csearch_path={PG_SCHEMA}"},
 )
 SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
 Base = declarative_base()
