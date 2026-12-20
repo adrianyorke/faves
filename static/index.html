@@ -47,7 +47,7 @@
     }
     .chip.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
     ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-    .group-title { font-size: 13px; font-weight: 700; color: var(--muted); margin: 14px 0 8px; }
+    .group-title { font-size: 13px; font-weight: 700; color: var(--muted); margin: 14px 0 8px; text-transform: uppercase; }
     .group-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
     .bookmark {
       background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
@@ -69,7 +69,6 @@
       border-radius: 999px; background: #f3f4f6; color: #4b5563; font-weight: 600;
     }
     .notes { margin-top: 8px; color: var(--muted); font-size: 13px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
-    .date { margin-top: 8px; font-size: 11px; color: #9ca3af; }
     .delete {
       margin-left: auto; border: none; background: transparent; color: var(--muted);
       cursor: pointer; font-size: 16px; padding: 6px; border-radius: 8px; line-height: 1;
@@ -161,11 +160,6 @@
       return c || "Other";
     };
 
-    const formatDate = (iso) => {
-      const d = new Date(iso);
-      return isNaN(d.getTime()) ? "" : d.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
-    };
-
     const buildFavicon = (domain) => {
       const fav = document.createElement("div");
       fav.className = "favicon";
@@ -234,11 +228,6 @@
         notes.textContent = b.notes;
         li.appendChild(notes);
       }
-
-      const date = document.createElement("div");
-      date.className = "date";
-      date.textContent = formatDate(b.created_at);
-      li.appendChild(date);
 
       return li;
     };
