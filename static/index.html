@@ -63,9 +63,9 @@
     .main { min-width: 0; }
     .title { font-size: 16px; font-weight: 600; color: var(--text); text-decoration: none; word-break: break-word; }
     .title:hover { color: var(--accent); }
-    .domain { color: var(--muted); font-size: 13px; margin-top: 2px; word-break: break-all; }
+    .domain { color: var(--muted); font-size: 13px; display: inline; word-break: break-all; }
     .category {
-      display: inline-block; margin-top: 6px; font-size: 11px; padding: 3px 8px;
+      display: inline-block; margin-top: 0; font-size: 11px; padding: 3px 8px;
       border-radius: 999px; background: #f3f4f6; color: #4b5563; font-weight: 600;
     }
     .delete {
@@ -211,8 +211,8 @@
       category.textContent = categoryOf(b);
 
       main.appendChild(title);
-      main.appendChild(domain);
       main.appendChild(category);
+      main.appendChild(domain);
 
       top.appendChild(main);
       top.appendChild(makeDeleteButton(b.id));
@@ -241,7 +241,7 @@
         const cat = categoryOf(b);
         if (state.category !== "All" && cat !== state.category) return false;
         if (!query) return true;
-        const haystack = [b.title, b.url, domainOf(b.url), cat, b.notes].join(" ").toLowerCase();
+        const haystack = [b.title, b.url, domainOf(b.url), cat].join(" ").toLowerCase();
         return haystack.includes(query);
       });
       filtered.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
