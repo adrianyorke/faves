@@ -82,7 +82,7 @@ PostgreSQL via SQLAlchemy. The `bookmarks` table:
 | id | INTEGER PRIMARY KEY AUTOINCREMENT (SERIAL in PostgreSQL) | |
 | title | TEXT NOT NULL | |
 | url | TEXT NOT NULL | |
-| category | TEXT NOT NULL DEFAULT 'Uncategorised' | |
+| category | TEXT NOT NULL DEFAULT 'Other' | |
 | notes | TEXT NOT NULL DEFAULT '' | |
 | created_at | TIMESTAMP NOT NULL | ISO 8601 UTC |
 

@@ -47,7 +47,7 @@ class Bookmark(Base):
     id = Column(Integer, primary_key=True, autoincrement=True)
     title = Column(String, nullable=False)
     url = Column(String, nullable=False)
-    category = Column(String, nullable=False, default="Uncategorised")
+    category = Column(String, nullable=False, default="Other")
     notes = Column(Text, nullable=False, default="")
     created_at = Column(DateTime, nullable=False, default=lambda: datetime.now(timezone.utc))
 
@@ -91,7 +91,7 @@ def get_bookmarks():
 def add_bookmark():
     payload = request.get_json(silent=True) or {}
     title = str(payload.get("title") or "").strip()
-    category = str(payload.get("category") or "").strip() or "Uncategorised"
+    category = str(payload.get("category") or "").strip() or "Other"
     notes = str(payload.get("notes") or "").strip()
 
     if not title:

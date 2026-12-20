@@ -47,6 +47,8 @@
     }
     .chip.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
     ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+    .group-title { font-size: 13px; font-weight: 700; color: var(--muted); margin: 14px 0 8px; }
+    .group-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
     .bookmark {
       background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
       padding: 12px; box-shadow: var(--shadow);
@@ -154,6 +156,11 @@
       catch { return url; }
     };
 
+    const categoryOf = (b) => {
+      const c = b && b.category ? String(b.category).trim() : "";
+      return c || "Other";
+    };
+
     const formatDate = (iso) => {
       const d = new Date(iso);
       return isNaN(d.getTime()) ? "" : d.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
@@ -211,7 +218,7 @@
 
       const category = document.createElement("span");
       category.className = "category";
-      category.textContent = b.category;
+      category.textContent = categoryOf(b);
 
       main.appendChild(title);
       main.appendChild(domain);
@@ -236,24 +243,50 @@
       return li;
     };
 
+    const buildGroup = (cat, bookmarks) => {
+      const li = document.createElement("li");
+      li.className = "group";
+      const heading = document.createElement("h2");
+      heading.className = "group-title";
+      heading.textContent = cat;
+      li.appendChild(heading);
+      const sub = document.createElement("ul");
+      sub.className = "group-list";
+      for (const b of bookmarks) sub.appendChild(buildCard(b));
+      li.appendChild(sub);
+      return li;
+    };
+
     const render = () => {
       const query = state.query.trim().toLowerCase();
       const filtered = state.bookmarks.filter((b) => {
-        if (state.category !== "All" && b.category !== state.category) return false;
+        const cat = categoryOf(b);
+        if (state.category !== "All" && cat !== state.category) return false;
         if (!query) return true;
-        const haystack = [b.title, b.url, domainOf(b.url), b.category, b.notes].join(" ").toLowerCase();
+        const haystack = [b.title, b.url, domainOf(b.url), cat, b.notes].join(" ").toLowerCase();
         return haystack.includes(query);
       });
       filtered.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
 
+      const groups = new Map();
+      for (const b of filtered) {
+        const cat = categoryOf(b);
+        if (!groups.has(cat)) groups.set(cat, []);
+        groups.get(cat).push(b);
+      }
+      const groupList = Array.from(groups.entries())
+        .map(([cat, bookmarks]) => ({ cat, bookmarks }))
+        .sort((a, b) => a.cat.localeCompare(b.cat));
+
       const list = $("list");
-      list.replaceChildren(...filtered.map(buildCard));
+      list.replaceChildren(...groupList.map(({ cat, bookmarks }) => buildGroup(cat, bookmarks)));
 
       $("empty").hidden = filtered.length > 0;
 
       const categories = ["All"];
       for (const b of state.bookmarks) {
-        if (b.category && !categories.includes(b.category)) categories.push(b.category);
+        const c = categoryOf(b);
+        if (!categories.includes(c)) categories.push(c);
       }
       categories.sort((a, b) => (a === "All" ? -1 : b.localeCompare(a)));
 
