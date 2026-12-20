@@ -132,6 +132,48 @@ def add_bookmark():
         db.close()
 
 
+@app.put("/api/bookmarks/<string:bookmark_id>")
+def update_bookmark(bookmark_id: str):
+    db = SessionLocal()
+    try:
+        try:
+            bookmark_id_int = int(bookmark_id)
+        except (ValueError, TypeError):
+            return jsonify({"error": "Bookmark not found"}), 404
+        bookmark = db.get(Bookmark, bookmark_id_int)
+        if not bookmark:
+            return jsonify({"error": "Bookmark not found"}), 404
+
+        payload = request.get_json(silent=True) or {}
+        title = str(payload.get("title") or "").strip()
+        if not title:
+            return jsonify({"error": "Title is required"}), 400
+
+        url = _normalise_url(str(payload.get("url") or ""))
+        category = str(payload.get("category") or "").strip() or "Other"
+        notes = str(payload.get("notes") or "").strip()
+
+        bookmark.title = title
+        bookmark.url = url
+        bookmark.category = category
+        bookmark.notes = notes
+
+        db.commit()
+        db.refresh(bookmark)
+        return jsonify(
+            {
+                "id": bookmark.id,
+                "title": bookmark.title,
+                "url": bookmark.url,
+                "category": bookmark.category,
+                "notes": bookmark.notes,
+                "created_at": bookmark.created_at.isoformat() if bookmark.created_at else None,
+            }
+        )
+    finally:
+        db.close()
+
+
 @app.delete("/api/bookmarks/<string:bookmark_id>")
 def delete_bookmark(bookmark_id: str):
     db = SessionLocal()

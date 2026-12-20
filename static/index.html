@@ -74,6 +74,7 @@
       font-family: inherit;
     }
     .delete:hover { color: var(--danger); background: #fef2f2; }
+    .edit { margin-left: 0; }
     .empty {
       text-align: center; color: var(--muted); padding: 40px 20px;
       background: var(--card); border: 1px dashed var(--border); border-radius: var(--radius);
@@ -137,7 +138,7 @@
   </div>
 
   <script>
-    const state = { bookmarks: [], query: "", category: "All" };
+    const state = { bookmarks: [], query: "", category: "All", editingId: null };
 
     const $ = (id) => document.getElementById(id);
 
@@ -184,6 +185,20 @@
       return btn;
     };
 
+    const makeEditButton = (id) => {
+      const btn = document.createElement("button");
+      btn.className = "delete edit";
+      btn.type = "button";
+      btn.title = "Edit bookmark";
+      btn.innerHTML = "&#9998;";
+      btn.addEventListener("click", async () => {
+        const b = state.bookmarks.find((x) => x.id === id);
+        if (!b) return;
+        openModal(b);
+      });
+      return btn;
+    };
+
     const buildCard = (b) => {
       const li = document.createElement("li");
       li.className = "bookmark";
@@ -215,6 +230,7 @@
       main.appendChild(domain);
 
       top.appendChild(main);
+      top.appendChild(makeEditButton(b.id));
       top.appendChild(makeDeleteButton(b.id));
       li.appendChild(top);
 
@@ -298,10 +314,28 @@
     })();
 
     const modal = $("modal");
-    const openModal = () => modal.classList.add("open");
-    const closeModal = () => modal.classList.remove("open");
+    const openModal = (bookmark) => {
+      if (bookmark) {
+        $("f-title").value = bookmark.title || "";
+        $("f-url").value = bookmark.url || "";
+        $("f-category").value = bookmark.category || "";
+        state.editingId = bookmark.id;
+      } else {
+        $("f-title").value = "";
+        $("f-url").value = "";
+        $("f-category").value = "";
+        state.editingId = null;
+      }
+      modal.classList.add("open");
+      document.querySelector("#modal h2").textContent = bookmark ? "Edit bookmark" : "Add bookmark";
+      $("save-btn").textContent = bookmark ? "Save changes" : "Save bookmark";
+    };
+    const closeModal = () => {
+      modal.classList.remove("open");
+      state.editingId = null;
+    };
 
-    $("add-btn").addEventListener("click", openModal);
+    $("add-btn").addEventListener("click", () => openModal(null));
     $("cancel-btn").addEventListener("click", closeModal);
     modal.addEventListener("click", (e) => { if (e.target === modal) closeModal(); });
 
@@ -314,11 +348,15 @@
         url: $("f-url").value.trim(),
         category: $("f-category").value.trim(),
       };
-      const res = await fetch("/api/bookmarks", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
+      const res = await fetch(state.editingId
+        ? "/api/bookmarks/" + encodeURIComponent(state.editingId)
+        : "/api/bookmarks",
+        {
+          method: state.editingId ? "PUT" : "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        },
+      );
       if (res.ok) {
         closeModal();
         $("add-form").reset();
