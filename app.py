@@ -52,6 +52,12 @@ class Bookmark(Base):
     created_at = Column(DateTime, nullable=False, default=lambda: datetime.now(timezone.utc))
 
 
+class Category(Base):
+    __tablename__ = "category"
+    name = Column(String, primary_key=True)
+    sort_order = Column(Integer, nullable=False, default=1)
+
+
 def _normalise_url(raw: str) -> str:
     url = raw.strip()
     if not url:
@@ -59,6 +65,38 @@ def _normalise_url(raw: str) -> str:
     if not re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*://", url):
         url = f"https://{url}"
     return url
+
+
+def _ensure_category(db, name: str) -> None:
+    """Ensure a category row exists, assigning the next sort order if it is new."""
+    name = (name or "").strip()
+    if not name or name == "Other":
+        return
+    if not db.query(Category).filter_by(name=name).first():
+        last = db.query(Category).order_by(Category.sort_order.desc()).first()
+        db.add(Category(name=name, sort_order=(last.sort_order or 0) + 1))
+
+
+def _seed_categories() -> None:
+    """Seed the category table: News first, then any categories already in use."""
+    db = SessionLocal()
+    try:
+        if not db.query(Category).filter_by(name="News").first():
+            db.add(Category(name="News", sort_order=1))
+        db.commit()
+
+        used = sorted({b.category for b in db.query(Bookmark).all() if b.category} - {"Other"})
+        known = {c.name for c in db.query(Category).all()}
+        next_order = max((c.sort_order for c in db.query(Category).all()), default=0) + 1
+        for name in used:
+            if name in known:
+                continue
+            db.add(Category(name=name, sort_order=next_order))
+            next_order += 1
+
+        db.commit()
+    finally:
+        db.close()
 
 
 @app.get("/")
@@ -82,7 +120,13 @@ def get_bookmarks():
             }
             for b in rows
         ]
-        return jsonify({"bookmarks": bookmarks})
+        categories = [
+            {"name": c.name, "sort_order": c.sort_order}
+            for c in db.query(Category)
+            .order_by(Category.sort_order.asc(), Category.name.asc())
+            .all()
+        ]
+        return jsonify({"bookmarks": bookmarks, "categories": categories})
     finally:
         db.close()
 
@@ -112,6 +156,7 @@ def add_bookmark():
             notes=notes,
             created_at=created_at,
         )
+        _ensure_category(db, category)
         db.add(bookmark)
         db.commit()
         db.refresh(bookmark)
@@ -153,6 +198,7 @@ def update_bookmark(bookmark_id: str):
         category = str(payload.get("category") or "").strip() or "Other"
         notes = str(payload.get("notes") or "").strip()
 
+        _ensure_category(db, category)
         bookmark.title = title
         bookmark.url = url
         bookmark.category = category
@@ -194,4 +240,5 @@ def delete_bookmark(bookmark_id: str):
 
 if __name__ == "__main__":
     Base.metadata.create_all(engine)
+    _seed_categories()
     app.run(host="0.0.0.0", port=5000, debug=False)

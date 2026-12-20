@@ -138,7 +138,7 @@
   </div>
 
   <script>
-    const state = { bookmarks: [], query: "", category: "All", editingId: null };
+    const state = { bookmarks: [], categories: [], query: "", category: "All", editingId: null };
 
     const $ = (id) => document.getElementById(id);
 
@@ -268,9 +268,16 @@
         if (!groups.has(cat)) groups.set(cat, []);
         groups.get(cat).push(b);
       }
+      const catSort = {};
+      for (const c of state.categories) catSort[c.name] = c.sort_order;
+
       const groupList = Array.from(groups.entries())
         .map(([cat, bookmarks]) => ({ cat, bookmarks }))
-        .sort((a, b) => a.cat.localeCompare(b.cat));
+        .sort((a, b) => {
+          const ao = catSort[a.cat] ?? Number.MAX_SAFE_INTEGER;
+          const bo = catSort[b.cat] ?? Number.MAX_SAFE_INTEGER;
+          return ao - bo || String(a.cat).localeCompare(String(b.cat));
+        });
 
       const list = $("list");
       list.replaceChildren(...groupList.map(({ cat, bookmarks }) => buildGroup(cat, bookmarks)));
@@ -278,11 +285,20 @@
       $("empty").hidden = filtered.length > 0;
 
       const categories = ["All"];
+      const seen = new Set(["All"]);
+      for (const c of state.categories) {
+        if (!seen.has(c.name)) { seen.add(c.name); categories.push(c.name); }
+      }
       for (const b of state.bookmarks) {
         const c = categoryOf(b);
-        if (!categories.includes(c)) categories.push(c);
+        if (!seen.has(c)) { seen.add(c); categories.push(c); }
       }
-      categories.sort((a, b) => (a === "All" ? -1 : b.localeCompare(a)));
+      categories.sort((a, b) => {
+        if (a === "All") return -1;
+        const ao = catSort[a] ?? Number.MAX_SAFE_INTEGER;
+        const bo = catSort[b] ?? Number.MAX_SAFE_INTEGER;
+        return ao - bo || String(a).localeCompare(String(b));
+      });
 
       const chips = $("chips");
       chips.replaceChildren(...categories.map((c) => {
@@ -302,6 +318,7 @@
       const res = await fetch("/api/bookmarks");
       const data = await res.json();
       state.bookmarks = data.bookmarks || [];
+      state.categories = data.categories || [];
       render();
     };
 

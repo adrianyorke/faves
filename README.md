@@ -69,7 +69,7 @@ Since Docker is running on the same host as this project, the simplest way to ru
 ## How it works
 
 - The static page (`static/index.html`) is served by Flask at `/`.
-- The page fetches bookmarks from `GET /api/bookmarks`.
+- The page fetches bookmarks and their categories from `GET /api/bookmarks` (the response includes `categories`, each with a `sort_order`).
 - `POST /api/bookmarks` adds a bookmark, `DELETE /api/bookmarks/<id>` removes one.
 - Phase 1 persistence: PostgreSQL via SQLAlchemy, configured through `DATABASE_URL` in `.env`.
 
@@ -85,6 +85,13 @@ PostgreSQL via SQLAlchemy. The `bookmarks` table:
 | category | TEXT NOT NULL DEFAULT 'Other' | |
 | notes | TEXT NOT NULL DEFAULT '' | |
 | created_at | TIMESTAMP NOT NULL | ISO 8601 UTC |
+
+The `category` table:
+
+| column | type | notes |
+|---|---|---|
+| name | TEXT PRIMARY KEY | Category name (e.g. News, Development). |
+| sort_order | INTEGER NOT NULL | Position of the category on the main page, numbered from 1. `News` is seeded with sort order 1. |
 
 ## Env
 
