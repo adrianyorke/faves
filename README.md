@@ -69,6 +69,14 @@ docker compose down
 
 Since Docker is running on the same host as this project, the simplest way to run on the Docker server is to build and run locally — no GitHub push/pull required. If you prefer the Git-based flow (push to GitHub, then clone/build on the Docker host), that works too, but `.env` is gitignored, so you'd still need to pass the credentials via `-e` flags or mount the file.
 
+## Formatting
+
+Python code is formatted with [Black](https://black.readthedocs.io/), enforced by the `Black` GitHub Actions workflow (`.github/workflows/black.yml`) on every push and pull request. To format locally before pushing:
+
+```bash
+uvx black .
+```
+
 ## How it works
 
 - The static page (`static/index.html`) is served by Flask at `/`.
