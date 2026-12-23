@@ -122,9 +122,7 @@ def get_bookmarks():
         ]
         categories = [
             {"name": c.name, "sort_order": c.sort_order}
-            for c in db.query(Category)
-            .order_by(Category.sort_order.asc(), Category.name.asc())
-            .all()
+            for c in db.query(Category).order_by(Category.sort_order.asc(), Category.name.asc()).all()
         ]
         return jsonify({"bookmarks": bookmarks, "categories": categories})
     finally:
@@ -168,9 +166,7 @@ def add_bookmark():
                     "url": bookmark.url,
                     "category": bookmark.category,
                     "notes": bookmark.notes,
-                    "created_at": (
-                        bookmark.created_at.isoformat() if bookmark.created_at else None
-                    ),
+                    "created_at": (bookmark.created_at.isoformat() if bookmark.created_at else None),
                 }
             ),
             201,

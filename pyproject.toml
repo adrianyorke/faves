@@ -9,5 +9,5 @@ requires-python = ">=3.13"
 # this file pins the supported Python version and configures Black.
 
 [tool.black]
-line-length = 100
+line-length = 120
 target-version = ["py313"]
