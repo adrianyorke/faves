@@ -16,8 +16,11 @@ cd D:\projects\faves
 py -3.13 -m venv .venv
 .venv\Scripts\activate
 uv pip install -r requirements.txt
-python app.py
+$env:PYTHONPATH = "src"
+python -m faves
 ```
+
+Alternatively, `pip install .` (or `uv pip install .`) installs the `faves` package from `src/`, after which `python -m faves` works without setting `PYTHONPATH`.
 
 Then open <http://127.0.0.1:5000>.
 
@@ -79,7 +82,7 @@ uvx black@25.9.0 .
 
 ## How it works
 
-- The static page (`static/index.html`) is served by Flask at `/`.
+- The static page (`src/faves/static/index.html`) is served by Flask at `/`.
 - The page fetches bookmarks and their categories from `GET /api/bookmarks` (the response includes `categories`, each with a `sort_order`).
 - `POST /api/bookmarks` adds a bookmark, `DELETE /api/bookmarks/<id>` removes one.
 - Phase 1 persistence: PostgreSQL via SQLAlchemy, configured through `DATABASE_URL` in `.env`.
