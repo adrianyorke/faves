@@ -49,9 +49,7 @@ class Bookmark(Base):
     url = Column(String, nullable=False)
     category = Column(String, nullable=False, default="Other")
     notes = Column(Text, nullable=False, default="")
-    created_at = Column(
-        DateTime, nullable=False, default=lambda: datetime.now(timezone.utc)
-    )
+    created_at = Column(DateTime, nullable=False, default=lambda: datetime.now(timezone.utc))
 
 
 class Category(Base):
@@ -87,13 +85,9 @@ def _seed_categories() -> None:
             db.add(Category(name="News", sort_order=1))
         db.commit()
 
-        used = sorted(
-            {b.category for b in db.query(Bookmark).all() if b.category} - {"Other"}
-        )
+        used = sorted({b.category for b in db.query(Bookmark).all() if b.category} - {"Other"})
         known = {c.name for c in db.query(Category).all()}
-        next_order = (
-            max((c.sort_order for c in db.query(Category).all()), default=0) + 1
-        )
+        next_order = max((c.sort_order for c in db.query(Category).all()), default=0) + 1
         for name in used:
             if name in known:
                 continue
@@ -221,9 +215,7 @@ def update_bookmark(bookmark_id: str):
                 "url": bookmark.url,
                 "category": bookmark.category,
                 "notes": bookmark.notes,
-                "created_at": (
-                    bookmark.created_at.isoformat() if bookmark.created_at else None
-                ),
+                "created_at": (bookmark.created_at.isoformat() if bookmark.created_at else None),
             }
         )
     finally:

@@ -74,7 +74,7 @@ Since Docker is running on the same host as this project, the simplest way to ru
 Python code is formatted with [Black](https://black.readthedocs.io/), enforced by the `Black` GitHub Actions workflow (`.github/workflows/black.yml`) on every push and pull request. To format locally before pushing:
 
 ```bash
-uvx black .
+uvx black@25.9.0 .
 ```
 
 ## How it works
