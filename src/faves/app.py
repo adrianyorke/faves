@@ -18,7 +18,9 @@ from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent
 
-load_dotenv()
+# The .env file lives at the project root (two levels above this package),
+# not relative to the current working directory.
+load_dotenv(BASE_DIR.parents[1] / ".env")
 
 app = Flask(__name__)
 
@@ -101,7 +103,7 @@ def _seed_categories() -> None:
 
 @app.get("/")
 def index():
-    return send_from_directory("static", "index.html")
+    return send_from_directory(BASE_DIR / "static", "index.html")
 
 
 @app.get("/api/bookmarks")
@@ -236,7 +238,11 @@ def delete_bookmark(bookmark_id: str):
         db.close()
 
 
-if __name__ == "__main__":
+def main() -> None:
     Base.metadata.create_all(engine)
     _seed_categories()
     app.run(host="0.0.0.0", port=5000, debug=False)
+
+
+if __name__ == "__main__":
+    main()

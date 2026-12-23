@@ -1,12 +1,28 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "faves"
 version = "0.1.0"
 description = "A single place for all your favourite bookmarks."
 requires-python = ">=3.13"
+# Runtime dependencies are declared here for `pip install .` and in
+# requirements.txt (installed with `pip install -r requirements.txt` /
+# `uv pip install -r requirements.txt`); keep the two lists in sync.
+dependencies = [
+    "Flask>=3.1",
+    "SQLAlchemy>=2.0.36",
+    "psycopg2-binary>=2.9.10",
+    "python-dotenv>=1.0",
+]
 
-# Runtime dependencies are declared in requirements.txt (installed with
-# `pip install -r requirements.txt` / `uv pip install -r requirements.txt`);
-# this file pins the supported Python version and configures Black.
+# src layout: the importable package lives in src/faves/.
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+faves = ["static/*"]
 
 [tool.black]
 line-length = 120
