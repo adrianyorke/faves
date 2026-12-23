@@ -1,0 +1,9 @@
+[project]
+name = "faves"
+version = "0.1.0"
+description = "A single place for all your favourite bookmarks."
+requires-python = ">=3.13"
+
+# Runtime dependencies are declared in requirements.txt (installed with
+# `pip install -r requirements.txt` / `uv pip install -r requirements.txt`);
+# this file only pins the supported Python version.

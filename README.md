@@ -9,8 +9,11 @@ A single place for all your favourite bookmarks.
 
 ## Run
 
+Requires Python 3.13 (see `.python-version` / `pyproject.toml`).
+
 ```bash
 cd D:\projects\faves
+py -3.13 -m venv .venv
 .venv\Scripts\activate
 uv pip install -r requirements.txt
 python app.py
